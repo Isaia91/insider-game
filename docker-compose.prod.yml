@@ -1,0 +1,6 @@
+services:
+  insider-game:
+    image: ghcr.io/isaia91/insider-game:latest
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

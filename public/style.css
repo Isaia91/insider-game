@@ -1,0 +1,253 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #12141c;
+  color: #f0f0f5;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 16px 20px 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar h1 {
+  text-align: center;
+  font-size: 1.6rem;
+  margin: 10px 0 24px;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: #a9adc1;
+}
+
+.field input,
+.field select {
+  font-size: 1.1rem;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #2d2f3d;
+  background: #1b1d29;
+  color: #f0f0f5;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: 2px solid #6c5ce7;
+}
+
+.btn {
+  font-size: 1.05rem;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #2d2f3d;
+  background: #1b1d29;
+  color: #f0f0f5;
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #6c5ce7;
+  border-color: #6c5ce7;
+  font-weight: 600;
+}
+
+.divider {
+  text-align: center;
+  color: #6b6f85;
+  font-size: 0.85rem;
+  margin: 4px 0;
+}
+
+.error-banner {
+  background: #4a1d2a;
+  border: 1px solid #a5324f;
+  color: #ffb3c1;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 0.9rem;
+}
+
+.room-code-label {
+  text-align: center;
+  color: #a9adc1;
+  margin: 0;
+}
+
+.room-code {
+  text-align: center;
+  font-size: 2.6rem;
+  letter-spacing: 0.3rem;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: #6c5ce7;
+}
+
+.player-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-list li {
+  background: #1b1d29;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.player-tag {
+  font-size: 0.8rem;
+  color: #6c5ce7;
+}
+
+.player-tag.ready {
+  color: #2ecc71;
+}
+
+.hint {
+  color: #a9adc1;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.role-card {
+  margin-top: 30px;
+  padding: 30px 20px;
+  border-radius: 18px;
+  background: #1b1d29;
+  text-align: center;
+}
+
+.role-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+.role-word {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #6c5ce7;
+  margin: 0 0 14px;
+}
+
+.role-desc {
+  color: #a9adc1;
+  margin: 0;
+}
+
+.readiness-count {
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.duration-choices {
+  display: flex;
+  gap: 10px;
+}
+
+.duration-btn {
+  flex: 1;
+}
+
+.duration-btn.active {
+  background: #6c5ce7;
+  border-color: #6c5ce7;
+}
+
+.timer {
+  text-align: center;
+  font-size: 4rem;
+  font-weight: 800;
+  color: #6c5ce7;
+  margin-top: 40px;
+}
+
+.playing-other-text {
+  text-align: center;
+  color: #a9adc1;
+}
+
+.vote-list li {
+  cursor: pointer;
+  justify-content: center;
+}
+
+.vote-list li.selected {
+  background: #6c5ce7;
+}
+
+.vote-list li.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.result-title {
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 20px 0 0;
+}
+
+.result-title.win {
+  color: #2ecc71;
+}
+
+.result-title.lose {
+  color: #e74c3c;
+}
+
+.result-word {
+  text-align: center;
+  font-size: 1.3rem;
+  color: #a9adc1;
+  margin: 0 0 10px;
+}
+
+.vote-count {
+  color: #6c5ce7;
+  font-weight: 700;
+}
+
+.vote-count.is-insider {
+  color: #e74c3c;
+}

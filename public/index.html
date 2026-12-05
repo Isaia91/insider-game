@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Insider</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <h1>Insider</h1>
+    </header>
+
+    <div id="error-banner" class="error-banner hidden"></div>
+
+    <!-- Accueil -->
+    <section id="screen-home" class="screen">
+      <label class="field">
+        <span>Ton prénom</span>
+        <input id="input-name" type="text" maxlength="20" placeholder="Ex: Isaia" />
+      </label>
+
+      <button id="btn-create" class="btn btn-primary">Créer une partie</button>
+
+      <div class="divider">ou</div>
+
+      <label class="field">
+        <span>Code de la partie</span>
+        <input id="input-code" type="text" maxlength="4" placeholder="Ex: ABCD" autocapitalize="characters" />
+      </label>
+      <button id="btn-join" class="btn">Rejoindre</button>
+    </section>
+
+    <!-- Lobby -->
+    <section id="screen-lobby" class="screen hidden">
+      <p class="room-code-label">Code de la partie</p>
+      <p id="room-code" class="room-code">----</p>
+
+      <h2>Joueurs</h2>
+      <ul id="player-list" class="player-list"></ul>
+
+      <div id="host-controls" class="hidden">
+        <label class="field">
+          <span>Catégorie</span>
+          <select id="select-category"></select>
+        </label>
+        <button id="btn-start-round" class="btn btn-primary">Distribuer les rôles</button>
+        <p class="hint">Il faut au moins 3 joueurs.</p>
+      </div>
+      <p id="lobby-wait-hint" class="hint">En attente que l'hôte lance la distribution des rôles...</p>
+    </section>
+
+    <!-- Révélation du rôle -->
+    <section id="screen-reveal" class="screen hidden">
+      <div id="role-card" class="role-card">
+        <p id="role-title" class="role-title">...</p>
+        <p id="role-word" class="role-word"></p>
+        <p id="role-desc" class="role-desc"></p>
+      </div>
+      <button id="btn-role-seen" class="btn btn-primary">J'ai vu mon rôle</button>
+    </section>
+
+    <!-- Attente que tout le monde ait vu son rôle -->
+    <section id="screen-waiting" class="screen hidden">
+      <p class="hint">En attente des autres joueurs...</p>
+      <p id="readiness-count" class="readiness-count">0 / 0</p>
+
+      <div id="master-launch-controls" class="hidden">
+        <h2>Durée du timer</h2>
+        <div id="duration-choices" class="duration-choices">
+          <button class="btn duration-btn" data-duration="180">3 min</button>
+          <button class="btn duration-btn active" data-duration="300">5 min</button>
+          <button class="btn duration-btn" data-duration="480">8 min</button>
+        </div>
+        <button id="btn-start-game" class="btn btn-primary" disabled>Lancer la partie</button>
+      </div>
+    </section>
+
+    <!-- Ecran du Maître pendant la partie -->
+    <section id="screen-playing-master" class="screen hidden">
+      <p class="hint">Partie en cours — gère le temps</p>
+      <p id="timer" class="timer">05:00</p>
+      <button id="btn-word-found" class="btn btn-primary">Mot trouvé !</button>
+    </section>
+
+    <!-- Ecran des autres joueurs pendant la partie -->
+    <section id="screen-playing-other" class="screen hidden">
+      <p class="hint">La partie a commencé !</p>
+      <p class="playing-other-text">Discutez à voix haute avec le Maître pour deviner le mot.</p>
+    </section>
+
+    <!-- Vote pour démasquer l'Insider -->
+    <section id="screen-voting" class="screen hidden">
+      <p class="hint">Qui est l'Insider selon toi ?</p>
+      <ul id="vote-list" class="player-list vote-list"></ul>
+      <p id="vote-progress" class="readiness-count">0 / 0</p>
+      <button id="btn-force-end-voting" class="btn hidden">Forcer la fin du vote</button>
+    </section>
+
+    <!-- Résultats de la manche -->
+    <section id="screen-results" class="screen hidden">
+      <p id="result-title" class="result-title">...</p>
+      <p id="result-word" class="result-word"></p>
+      <p id="result-insider" class="hint"></p>
+
+      <ul id="result-votes" class="player-list"></ul>
+
+      <button id="btn-new-round" class="btn btn-primary hidden">Nouvelle manche</button>
+      <p id="new-round-wait-hint" class="hint hidden">En attente que l'hôte relance une manche...</p>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

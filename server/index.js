@@ -10,6 +10,10 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+app.get('/api/categories', (req, res) => {
+  res.json(CATEGORIES);
+});
+
 /** @type {Map<string, Room>} */
 const rooms = new Map();
 
@@ -205,7 +209,7 @@ io.on('connection', (socket) => {
     room.votes = new Map();
     io.to(room.code).emit(
       'startVoting',
-      room.players.map((p) => ({ id: p.id, name: p.name }))
+      room.players.filter((p) => p.id !== room.masterId).map((p) => ({ id: p.id, name: p.name }))
     );
   });
 
@@ -230,7 +234,7 @@ io.on('connection', (socket) => {
     if (!room || room.state !== 'voting') return;
     const voter = room.players.find((p) => p.id === socket.id);
     const target = room.players.find((p) => p.id === votedForId);
-    if (!voter || !target || target.id === voter.id) return;
+    if (!voter || !target || target.id === voter.id || target.id === room.masterId) return;
 
     room.votes.set(socket.id, votedForId);
     broadcastVotingProgress(room);

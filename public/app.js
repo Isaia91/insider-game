@@ -1,6 +1,7 @@
 const socket = io();
 
 const state = {
+  mode: 'online', // 'online' | 'solo'
   playerId: null,
   roomCode: null,
   isHost: false,
@@ -19,12 +20,22 @@ const screens = {
   playingOther: document.getElementById('screen-playing-other'),
   voting: document.getElementById('screen-voting'),
   results: document.getElementById('screen-results'),
+  soloSetup: document.getElementById('screen-solo-setup'),
+  soloPass: document.getElementById('screen-solo-pass'),
+  soloTimerSetup: document.getElementById('screen-solo-timer-setup'),
+  soloVotePass: document.getElementById('screen-solo-vote-pass'),
+  soloVoteChoose: document.getElementById('screen-solo-vote-choose'),
 };
 
 function showScreen(name) {
   Object.values(screens).forEach((el) => el.classList.add('hidden'));
   screens[name].classList.remove('hidden');
+  document.getElementById('btn-home').classList.toggle('hidden', name === 'home');
 }
+
+document.getElementById('btn-home').addEventListener('click', () => {
+  location.reload();
+});
 
 function showError(message) {
   const banner = document.getElementById('error-banner');
@@ -105,9 +116,7 @@ socket.on('players', (players) => {
 
 // --- Révélation du rôle ---
 
-socket.on('roleAssigned', ({ role, word }) => {
-  state.role = role;
-
+function applyRoleCard(role, word) {
   const title = document.getElementById('role-title');
   const wordEl = document.getElementById('role-word');
   const desc = document.getElementById('role-desc');
@@ -125,14 +134,22 @@ socket.on('roleAssigned', ({ role, word }) => {
     wordEl.textContent = '';
     desc.textContent = 'Tu ne connais pas le mot. Pose des questions au Maître pour le deviner avant la fin du temps.';
   }
+}
 
+socket.on('roleAssigned', ({ role, word }) => {
+  state.role = role;
+  applyRoleCard(role, word);
   document.getElementById('btn-role-seen').disabled = false;
   showScreen('reveal');
 });
 
 document.getElementById('btn-role-seen').addEventListener('click', () => {
-  socket.emit('roleSeen');
   document.getElementById('btn-role-seen').disabled = true;
+  if (state.mode === 'solo') {
+    soloAdvanceAfterReveal();
+    return;
+  }
+  socket.emit('roleSeen');
   showScreen('waiting');
 });
 
@@ -190,7 +207,11 @@ function startTimer(endAt) {
       clearInterval(timerInterval);
       if (!timeUpSent) {
         timeUpSent = true;
-        socket.emit('timeUp');
+        if (state.mode === 'solo') {
+          soloTimeUp();
+        } else {
+          socket.emit('timeUp');
+        }
       }
     }
   }
@@ -203,6 +224,10 @@ function startTimer(endAt) {
 document.getElementById('btn-word-found').addEventListener('click', () => {
   if (timerInterval) clearInterval(timerInterval);
   document.getElementById('btn-word-found').disabled = true;
+  if (state.mode === 'solo') {
+    soloWordFound();
+    return;
+  }
   socket.emit('wordFound');
 });
 
@@ -246,7 +271,7 @@ document.getElementById('btn-force-end-voting').addEventListener('click', () => 
 
 // --- Résultats de la manche ---
 
-socket.on('roundEnded', (result) => {
+function renderResults(result) {
   const title = document.getElementById('result-title');
   const wordEl = document.getElementById('result-word');
   const insiderEl = document.getElementById('result-insider');
@@ -280,14 +305,25 @@ socket.on('roundEnded', (result) => {
     votesList.appendChild(li);
   });
 
-  document.getElementById('btn-new-round').classList.toggle('hidden', !state.isHost);
-  document.getElementById('new-round-wait-hint').classList.toggle('hidden', state.isHost);
+  document.getElementById('btn-new-round').classList.toggle('hidden', state.mode === 'online' ? !state.isHost : false);
+  document.getElementById('btn-solo-new-game').classList.toggle('hidden', state.mode !== 'solo');
+  document.getElementById('new-round-wait-hint').classList.toggle('hidden', state.mode !== 'online' || state.isHost);
 
   showScreen('results');
-});
+}
+
+socket.on('roundEnded', renderResults);
 
 document.getElementById('btn-new-round').addEventListener('click', () => {
+  if (state.mode === 'solo') {
+    soloReplaySamePlayers();
+    return;
+  }
   socket.emit('newRound');
+});
+
+document.getElementById('btn-solo-new-game').addEventListener('click', () => {
+  soloBackToSetup();
 });
 
 socket.on('returnToLobby', () => {
@@ -296,3 +332,246 @@ socket.on('returnToLobby', () => {
 });
 
 socket.on('errorMsg', (message) => showError(message));
+
+// --- Mode solo (1 seul téléphone) ---
+
+const solo = {
+  categories: {},
+  players: [], // [{ name, role }]
+  category: null,
+  word: null,
+  masterIndex: null,
+  insiderIndex: null,
+  revealIndex: 0,
+  timerDuration: 300,
+  voteOrder: [],
+  voteTurn: 0,
+  votes: new Map(), // voterIndex -> targetIndex
+};
+
+document.getElementById('btn-solo-mode').addEventListener('click', async () => {
+  state.mode = 'solo';
+  if (Object.keys(solo.categories).length === 0) {
+    try {
+      const res = await fetch('/api/categories');
+      solo.categories = await res.json();
+    } catch (e) {
+      showError('Impossible de charger les catégories.');
+      return;
+    }
+  }
+  resetSoloSetupScreen();
+  showScreen('soloSetup');
+});
+
+function resetSoloSetupScreen() {
+  document.getElementById('solo-count-section').classList.remove('hidden');
+  document.getElementById('solo-names-section').classList.add('hidden');
+  document.getElementById('solo-player-count').value = 4;
+}
+
+document.getElementById('btn-solo-count-next').addEventListener('click', () => {
+  const count = Number(document.getElementById('solo-player-count').value);
+  if (!count || count < 3) return showError('Il faut au moins 3 joueurs.');
+  if (count > 12) return showError('12 joueurs maximum.');
+
+  const inputsContainer = document.getElementById('solo-name-inputs');
+  inputsContainer.innerHTML = '';
+  for (let i = 1; i <= count; i++) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 20;
+    input.placeholder = `Joueur ${i}`;
+    input.className = 'solo-name-input';
+    inputsContainer.appendChild(input);
+  }
+
+  const select = document.getElementById('solo-select-category');
+  select.innerHTML = '';
+  Object.keys(solo.categories).forEach((cat) => {
+    const opt = document.createElement('option');
+    opt.value = cat;
+    opt.textContent = cat;
+    select.appendChild(opt);
+  });
+
+  document.getElementById('solo-count-section').classList.add('hidden');
+  document.getElementById('solo-names-section').classList.remove('hidden');
+});
+
+document.getElementById('btn-solo-start-round').addEventListener('click', () => {
+  const nameInputs = Array.from(document.querySelectorAll('.solo-name-input'));
+  const names = nameInputs.map((input, i) => input.value.trim() || `Joueur ${i + 1}`);
+  const category = document.getElementById('solo-select-category').value;
+  const words = solo.categories[category];
+  if (!words) return showError('Catégorie invalide.');
+
+  solo.players = names.map((name) => ({ name, role: null }));
+  solo.category = category;
+  solo.word = words[Math.floor(Math.random() * words.length)];
+
+  const order = solo.players.map((_, i) => i).sort(() => Math.random() - 0.5);
+  solo.masterIndex = order[0];
+  solo.insiderIndex = order[1];
+  solo.players.forEach((p, i) => {
+    p.role = i === solo.masterIndex ? 'master' : i === solo.insiderIndex ? 'insider' : 'commoner';
+  });
+
+  solo.revealIndex = 0;
+  showSoloPass();
+});
+
+function showSoloPass() {
+  const player = solo.players[solo.revealIndex];
+  document.getElementById('solo-pass-name').textContent = player.name;
+  showScreen('soloPass');
+}
+
+document.getElementById('btn-solo-pass-continue').addEventListener('click', () => {
+  const player = solo.players[solo.revealIndex];
+  applyRoleCard(player.role, player.role === 'commoner' ? '' : solo.word);
+  document.getElementById('btn-role-seen').disabled = false;
+  showScreen('reveal');
+});
+
+function soloAdvanceAfterReveal() {
+  solo.revealIndex++;
+  if (solo.revealIndex < solo.players.length) {
+    showSoloPass();
+  } else {
+    showSoloTimerSetup();
+  }
+}
+
+function showSoloTimerSetup() {
+  document.getElementById('solo-master-name').textContent = solo.players[solo.masterIndex].name;
+  showScreen('soloTimerSetup');
+}
+
+document.querySelectorAll('.solo-duration-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.solo-duration-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    solo.timerDuration = Number(btn.dataset.duration);
+  });
+});
+
+document.getElementById('btn-solo-start-game').addEventListener('click', () => {
+  showScreen('playingMaster');
+  document.getElementById('btn-word-found').disabled = false;
+  startTimer(Date.now() + solo.timerDuration * 1000);
+});
+
+function soloWordFound() {
+  startSoloVoting();
+}
+
+function soloTimeUp() {
+  finalizeSoloRound({ timeout: true });
+}
+
+function startSoloVoting() {
+  solo.votes = new Map();
+  solo.voteOrder = solo.players.map((_, i) => i);
+  solo.voteTurn = 0;
+  showSoloVotePass();
+}
+
+function showSoloVotePass() {
+  const voterIndex = solo.voteOrder[solo.voteTurn];
+  document.getElementById('solo-vote-pass-name').textContent = solo.players[voterIndex].name;
+  showScreen('soloVotePass');
+}
+
+document.getElementById('btn-solo-vote-pass-continue').addEventListener('click', () => {
+  const voterIndex = solo.voteOrder[solo.voteTurn];
+  const list = document.getElementById('solo-vote-list');
+  list.innerHTML = '';
+
+  solo.players.forEach((p, i) => {
+    if (i === voterIndex || i === solo.masterIndex) return;
+    const li = document.createElement('li');
+    li.textContent = p.name;
+    li.addEventListener('click', () => {
+      solo.votes.set(voterIndex, i);
+      solo.voteTurn++;
+      if (solo.voteTurn < solo.voteOrder.length) {
+        showSoloVotePass();
+      } else {
+        finalizeSoloRound({ timeout: false });
+      }
+    });
+    list.appendChild(li);
+  });
+
+  showScreen('soloVoteChoose');
+});
+
+function finalizeSoloRound({ timeout }) {
+  const masterName = solo.players[solo.masterIndex].name;
+  const insiderName = solo.players[solo.insiderIndex].name;
+
+  if (timeout) {
+    renderResults({
+      outcome: 'timeout',
+      word: solo.word,
+      category: solo.category,
+      insiderId: solo.insiderIndex,
+      insiderName,
+      masterName,
+      votes: [],
+    });
+    return;
+  }
+
+  const counts = solo.players.map(() => 0);
+  solo.votes.forEach((targetIndex) => {
+    counts[targetIndex]++;
+  });
+
+  let maxVotes = -1;
+  let topIndexes = [];
+  counts.forEach((c, i) => {
+    if (c > maxVotes) {
+      maxVotes = c;
+      topIndexes = [i];
+    } else if (c === maxVotes) {
+      topIndexes.push(i);
+    }
+  });
+  const caught = maxVotes > 0 && topIndexes.length === 1 && topIndexes[0] === solo.insiderIndex;
+
+  const votes = solo.players
+    .map((p, i) => ({ id: i, name: p.name, votes: counts[i] }))
+    .sort((a, b) => b.votes - a.votes);
+
+  renderResults({
+    outcome: caught ? 'insider_caught' : 'insider_escaped',
+    word: solo.word,
+    category: solo.category,
+    insiderId: solo.insiderIndex,
+    insiderName,
+    masterName,
+    votes,
+  });
+}
+
+function soloReplaySamePlayers() {
+  const words = solo.categories[solo.category];
+  solo.word = words[Math.floor(Math.random() * words.length)];
+
+  const order = solo.players.map((_, i) => i).sort(() => Math.random() - 0.5);
+  solo.masterIndex = order[0];
+  solo.insiderIndex = order[1];
+  solo.players.forEach((p, i) => {
+    p.role = i === solo.masterIndex ? 'master' : i === solo.insiderIndex ? 'insider' : 'commoner';
+  });
+
+  solo.revealIndex = 0;
+  showSoloPass();
+}
+
+function soloBackToSetup() {
+  resetSoloSetupScreen();
+  showScreen('soloSetup');
+}

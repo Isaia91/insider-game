@@ -9,6 +9,7 @@
 <body>
   <div id="app">
     <header class="topbar">
+      <button id="btn-home" class="btn-home hidden">← Accueil</button>
       <h1>Insider</h1>
     </header>
 
@@ -30,6 +31,10 @@
         <input id="input-code" type="text" maxlength="4" placeholder="Ex: ABCD" autocapitalize="characters" />
       </label>
       <button id="btn-join" class="btn">Rejoindre</button>
+
+      <div class="divider">ou</div>
+
+      <button id="btn-solo-mode" class="btn">Jouer sur un seul téléphone</button>
     </section>
 
     <!-- Lobby -->
@@ -107,7 +112,65 @@
       <ul id="result-votes" class="player-list"></ul>
 
       <button id="btn-new-round" class="btn btn-primary hidden">Nouvelle manche</button>
+      <button id="btn-solo-new-game" class="btn hidden">Changer les joueurs</button>
       <p id="new-round-wait-hint" class="hint hidden">En attente que l'hôte relance une manche...</p>
+    </section>
+
+    <!-- Mode solo : configuration -->
+    <section id="screen-solo-setup" class="screen hidden">
+      <div id="solo-count-section">
+        <label class="field">
+          <span>Combien de joueurs ?</span>
+          <input id="solo-player-count" type="number" min="3" max="12" value="4" />
+        </label>
+        <button id="btn-solo-count-next" class="btn btn-primary">Suivant</button>
+      </div>
+
+      <div id="solo-names-section" class="hidden">
+        <h2>Noms des joueurs</h2>
+        <div id="solo-name-inputs" class="solo-name-inputs"></div>
+
+        <label class="field">
+          <span>Catégorie</span>
+          <select id="solo-select-category"></select>
+        </label>
+
+        <button id="btn-solo-start-round" class="btn btn-primary">Distribuer les rôles</button>
+      </div>
+    </section>
+
+    <!-- Mode solo : passer le téléphone avant révélation -->
+    <section id="screen-solo-pass" class="screen hidden">
+      <p class="hint">Passe le téléphone à</p>
+      <p id="solo-pass-name" class="room-code">...</p>
+      <button id="btn-solo-pass-continue" class="btn btn-primary">C'est moi, voir mon rôle</button>
+    </section>
+
+    <!-- Mode solo : lancement du timer -->
+    <section id="screen-solo-timer-setup" class="screen hidden">
+      <p class="hint">Redonne le téléphone au Maître</p>
+      <p id="solo-master-name" class="room-code">...</p>
+
+      <h2>Durée du timer</h2>
+      <div class="duration-choices">
+        <button class="btn solo-duration-btn" data-duration="180">3 min</button>
+        <button class="btn solo-duration-btn active" data-duration="300">5 min</button>
+        <button class="btn solo-duration-btn" data-duration="480">8 min</button>
+      </div>
+      <button id="btn-solo-start-game" class="btn btn-primary">Lancer la partie</button>
+    </section>
+
+    <!-- Mode solo : passer le téléphone avant de voter -->
+    <section id="screen-solo-vote-pass" class="screen hidden">
+      <p class="hint">Passe le téléphone à</p>
+      <p id="solo-vote-pass-name" class="room-code">...</p>
+      <button id="btn-solo-vote-pass-continue" class="btn btn-primary">C'est moi, voter</button>
+    </section>
+
+    <!-- Mode solo : choix du vote -->
+    <section id="screen-solo-vote-choose" class="screen hidden">
+      <p class="hint">Qui penses-tu être l'Insider ?</p>
+      <ul id="solo-vote-list" class="player-list vote-list"></ul>
     </section>
   </div>
 

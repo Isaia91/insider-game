@@ -1,0 +1,3 @@
+isaia-mp.nc, www.isaia-mp.nc {
+	reverse_proxy insider-game:3000
+}
